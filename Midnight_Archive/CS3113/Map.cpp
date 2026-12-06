@@ -1,5 +1,8 @@
 #include "Map.h"
 
+// the uploaded art is 1672 x 941 pixels. It is drawn at 1.5 times
+// its original size so the camera can follow the wizard around it.
+// all collision measurements below use ORIGINAL image pixels.
 constexpr float ROOM_SCALE = 1.5f;
 
 struct FurnitureBox
@@ -116,7 +119,7 @@ void Map::render()
 {
     if (!mReady) return;
     // the uploaded art already contains the shelves and reading tables.
-    // do not draw replacement sprites on top of those objects. 
+    // do not draw replacement sprites on top of those objects.
     DrawTexturePro(mBackground,
         { 0.0f, 0.0f, (float)mBackground.width, (float)mBackground.height },
         { 0.0f, 0.0f, (float)WORLD_WIDTH, (float)WORLD_HEIGHT },

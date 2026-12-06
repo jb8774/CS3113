@@ -7,12 +7,17 @@ constexpr int SCENE_HEIGHT = 675;
 Scene::Scene(SceneType type, int level) : mType(type), mLevel(level) {}
 Scene::~Scene() { clear(); }
 
-void Scene::setSounds(Sound *slash, Sound *spell, Sound *hit, Sound *clear)
+void Scene::setSounds(Sound *slash, Sound *spell, Sound *hit, Sound *clear,
+                      Sound *footstep, Sound *enemyDown, Sound *upgrade, Sound *boss)
 {
     mSlashSound = slash;
     mSpellSound = spell;
     mHitSound = hit;
     mClearSound = clear;
+    mFootstepSound = footstep;
+    mEnemyDownSound = enemyDown;
+    mUpgradeSound = upgrade;
+    mBossSound = boss;
 }
 
 void Scene::clear()
@@ -45,6 +50,10 @@ void Scene::clear()
     {
         UnloadTexture(mMagicTexture);
         UnloadTexture(mSlashTexture);
+        if (mCurseShader.id != 0) UnloadShader(mCurseShader);
+        mCurseShader = {};
+        mCurseLocation = -1;
+        mCurseTimeLocation = -1;
         for (int i = 0; i < 3; i++)
             if (mPowerupIcons[i].id != 0) UnloadTexture(mPowerupIcons[i]);
     }
@@ -175,6 +184,7 @@ void Scene::spawnBoss()
     mBossPoisonTimer = 0.0f;
     mBossPoisonTick = 0.0f;
     mBossSpawned = true;
+    if (mBossSound != nullptr) PlaySound(*mBossSound);
 }
 
 void Scene::damageBoss(int amount)
@@ -204,6 +214,9 @@ void Scene::initialiseLevel()
     makePlayer();
     mMagicTexture = LoadTexture("assets/game/magic.png");
     mSlashTexture = LoadTexture("assets/game/slash.png");
+    mCurseShader = LoadShader(nullptr, "assets/shaders/curse_warning.fs");
+    mCurseLocation = GetShaderLocation(mCurseShader, "curseLevel");
+    mCurseTimeLocation = GetShaderLocation(mCurseShader, "time");
     // artwork for the three score-based upgrade cards
     mPowerupIcons[0] = LoadTexture("assets/game/powerup_berserk.png");
     mPowerupIcons[1] = LoadTexture("assets/game/powerup_poison.png");
@@ -218,7 +231,10 @@ void Scene::initialiseLevel()
     mSpellCooldown = 0.0f;
     mAutoCooldown = 0.75f;
     mMeleePending = false;
-    mSpawnGoal = mLevel == 1 ? 12 : (mLevel == 2 ? 20 : 28);
+    mFootstepTimer = 0.0f;
+    // Wave spawning lasts > 2 minutes across three floors, even if the
+    // player defeats each enemy immediately. Enemies remain active throughout.
+    mSpawnGoal = mLevel == 1 ? 28 : (mLevel == 2 ? 32 : 36);
     mSpawnTimer = 1.5f;
     mSpawnIndex = 0;
     mElapsed = 0.0f;
@@ -237,6 +253,7 @@ void Scene::respawnPlayer()
     mSpellCooldown = 0.0f;
     mAutoCooldown = 0.8f;
     mMeleePending = false;
+    mFootstepTimer = 0.0f;
     for (int i = 0; i < MAX_SPELLS; i++)
     {
         mPlayerSpells[i].active = false;
@@ -276,6 +293,7 @@ void Scene::damageEnemy(int index, int amount)
         mEnemies[index]->deactivate();
         mEnemyPoisonTimer[index] = 0.0f;
         mDefeated++;
+        if (mEnemyDownSound != nullptr) PlaySound(*mEnemyDownSound);
         awardPoints(100);
         if (mDefeated == mSpawnGoal && mLevel != 3 && mClearSound != nullptr)
             PlaySound(*mClearSound);
@@ -311,6 +329,7 @@ void Scene::processUpgradeInput()
     }
     if (picked < 0 || mProgress->unlocked[picked]) return;
     mProgress->unlocked[picked] = true;
+    if (mUpgradeSound != nullptr) PlaySound(*mUpgradeSound);
     mProgress->choosing = false;
     mProgress->choicesMade++;
     const int thresholds[3] = { 500, 1500, 2700 };
@@ -376,6 +395,7 @@ SceneEvent Scene::update(float dt)
     if (mProgress && mProgress->choosing) return NOTHING_HAPPENED;
 
     mElapsed += dt;
+    if (mFootstepTimer > 0.0f) mFootstepTimer -= dt;
     if (mInvincible > 0.0f) mInvincible -= dt;
     if (mMeleeCooldown > 0.0f) mMeleeCooldown -= dt;
     if (mSpellCooldown > 0.0f) mSpellCooldown -= dt;
@@ -390,6 +410,11 @@ SceneEvent Scene::update(float dt)
     else if (mCastVisual > 0.0f) mPlayer->setDirection(LEFT);
     else if (GetLength(mPlayer->getMovement()) > 0.0f) mPlayer->setDirection(RIGHT);
     else mPlayer->setDirection(UP);
+    if (GetLength(mPlayer->getMovement()) > 0.1f && mFootstepTimer <= 0.0f)
+    {
+        if (mFootstepSound != nullptr) PlaySound(*mFootstepSound);
+        mFootstepTimer = 0.30f;
+    }
     mPlayer->update(dt, nullptr, mMap.getColliders(), mMap.getCount(), nullptr, 0);
     Vector2 player = mPlayer->getPosition();
     if (player.x < 40.0f) player.x = 40.0f;
@@ -403,7 +428,7 @@ SceneEvent Scene::update(float dt)
     if (mSpawnTimer <= 0.0f && mSpawned < mSpawnGoal)
     {
         spawnEnemy();
-        mSpawnTimer = (mLevel == 1 ? 1.6f : (mLevel == 2 ? 1.25f : 1.0f));
+        mSpawnTimer = (mLevel == 1 ? 1.9f : (mLevel == 2 ? 1.8f : 1.65f));
     }
 
     // short staff arc damages enemies in the direction the wizard faces.
@@ -835,7 +860,24 @@ void Scene::render(int lives)
     }
     DrawEllipse((int)p.x, (int)p.y + 19, 24, 9, Color{ 9, 9, 17, 90 });
     if (mInvincible <= 0.0f || (int)(mInvincible * 14.0f) % 2 == 0)
-        mPlayer->render();
+    {
+        // The archive's curse becomes visible on the wizard at low health.
+        // The fragment shader itself contains if-statements: a theme-driven
+        // warning effect instead of a decorative full-screen filter.
+        if (mCurseShader.id != 0)
+        {
+            float cursed = mHealth <= 2 ? 1.0f : 0.0f;
+            float time = mElapsed;
+            if (mCurseLocation >= 0)
+                SetShaderValue(mCurseShader, mCurseLocation, &cursed, SHADER_UNIFORM_FLOAT);
+            if (mCurseTimeLocation >= 0)
+                SetShaderValue(mCurseShader, mCurseTimeLocation, &time, SHADER_UNIFORM_FLOAT);
+            BeginShaderMode(mCurseShader);
+            mPlayer->render();
+            EndShaderMode();
+        }
+        else mPlayer->render();
+    }
     if (mMeleeVisual > 0.0f)
     {
         Vector2 slash = { p.x + mFacing.x * 64.0f, p.y + mFacing.y * 64.0f };
@@ -854,9 +896,14 @@ void Scene::render(int lives)
                         std::to_string(lives) + "    HEALTH " + std::to_string(mHealth) +
                         "/5    MANA " + std::to_string((int)mMana);
     DrawText(label.c_str(), 22, 16, 26, ColorFromHex("#f7e5c9"));
+    if (mHealth <= 2)
+        DrawText("CURSE ACTIVE", 895, 16, 23, ColorFromHex("#f49dcf"));
     std::string kills = "ENEMIES " + std::to_string(mDefeated) + "/" +
                         std::to_string(mSpawnGoal);
     DrawText(kills.c_str(), 22, 44, 20, ColorFromHex("#8ae4c8"));
+    std::string elapsed = "TIME " + std::to_string((int)mElapsed / 60) + ":" +
+        ((int)mElapsed % 60 < 10 ? "0" : "") + std::to_string((int)mElapsed % 60);
+    DrawText(elapsed.c_str(), 744, 44, 20, ColorFromHex("#bce3d6"));
     if (mProgress)
     {
         std::string points = "POINTS " + std::to_string(mProgress->score);

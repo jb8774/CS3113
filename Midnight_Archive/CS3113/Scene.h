@@ -41,8 +41,11 @@ public:
     SceneEvent update(float deltaTime);
     void render(int lives);
     void respawnPlayer();
-    void setSounds(Sound *slash, Sound *spell, Sound *hit, Sound *clear);
+    void setSounds(Sound *slash, Sound *spell, Sound *hit, Sound *clear,
+                   Sound *footstep, Sound *enemyDown, Sound *upgrade, Sound *boss);
     bool isLevel() const { return mType == LEVEL_SCENE; }
+    // Used by main.cpp to start the special music when the final boss appears.
+    bool hasBossSpawned() const { return mBossSpawned; }
     void clear();
     void shutdown();
 
@@ -110,6 +113,16 @@ private:
     Sound *mSpellSound = nullptr;
     Sound *mHitSound = nullptr;
     Sound *mClearSound = nullptr;
+    Sound *mFootstepSound = nullptr;
+    Sound *mEnemyDownSound = nullptr;
+    Sound *mUpgradeSound = nullptr;
+    Sound *mBossSound = nullptr;
+    float mFootstepTimer = 0.0f;
+
+    // Shader effect: a low-health wizard visibly glows with the archive's curse.
+    Shader mCurseShader = {};
+    int mCurseLocation = -1;
+    int mCurseTimeLocation = -1;
 };
 
 #endif

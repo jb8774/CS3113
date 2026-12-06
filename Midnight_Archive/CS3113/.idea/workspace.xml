@@ -4,7 +4,14 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="4b89f6ae-053f-4328-89ce-e4ea16409072" name="Changes" comment="" />
+    <list default="true" id="8e9237d8-487b-4bc4-938c-8142d61e93f9" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/../.idea/workspace.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Map.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Map.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Scene.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/Scene.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Scene.h" beforeDir="false" afterPath="$PROJECT_DIR$/Scene.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../main.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/../main.cpp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../../Project_1_Simple_2D_Scene.cpp" beforeDir="false" afterPath="$PROJECT_DIR$/../../Project_1_Simple_2D_Scene.cpp" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -13,6 +20,9 @@
   <component name="ClangdSettings">
     <option name="formatViaClangd" value="false" />
   </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/../.." />
+  </component>
   <component name="ProjectApplicationVersion">
     <option name="ide" value="CLion" />
     <option name="majorVersion" value="2026" />
@@ -20,10 +30,14 @@
     <option name="productBranch" value="Classic" />
   </component>
   <component name="ProjectColorInfo"><![CDATA[{
-  "associatedIndex": 3,
+  "associatedIndex": 4,
   "fromUser": false
 }]]></component>
-  <component name="ProjectId" id="3N7TWSWy1Zs3l27PzYyKaXKYzNW" />
+  <component name="ProjectId" id="3N7YTwgBC3DTWeDft0TCOL15fB1" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
   <component name="PropertiesComponent"><![CDATA[{
   "keyToString": {
     "ModuleVcsDetector.initialDetectionPerformed": "true",
@@ -39,12 +53,12 @@
 }]]></component>
   <component name="TaskManager">
     <task active="true" id="Default" summary="Default task">
-      <changelist id="4b89f6ae-053f-4328-89ce-e4ea16409072" name="Changes" comment="" />
-      <created>1796597139359</created>
+      <changelist id="8e9237d8-487b-4bc4-938c-8142d61e93f9" name="Changes" comment="" />
+      <created>1796599583976</created>
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
-      <updated>1796597139359</updated>
-      <workItem from="1796597140127" duration="1000" />
+      <updated>1796599583976</updated>
+      <workItem from="1796599586132" duration="1000" />
     </task>
     <servers />
   </component>
